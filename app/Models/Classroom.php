@@ -11,10 +11,46 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['teacher_id', 'name', 'subject_id', 'rombel_id', 'academic_year', 'archived_at'])]
+/**
+ * Kelas: satu mapel untuk satu rombel per tahun ajaran (FR-07).
+ * join_code: kode 6 karakter untuk gabung kelas (FR-09, PB-28); kosong = dimatikan guru.
+ */
+#[Fillable(['teacher_id', 'name', 'subject_id', 'rombel_id', 'academic_year', 'join_code', 'archived_at'])]
 class Classroom extends Model
 {
     use HasFactory;
+
+    /** Huruf besar & angka tanpa yang mudah tertukar (0/O, 1/I/L), supaya anak tidak salah ketik. */
+    public const JOIN_CODE_CHARACTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+    public const JOIN_CODE_LENGTH = 6;
+
+    protected static function booted(): void
+    {
+        // Kode kelas dibuat otomatis saat kelas dibuat
+        static::creating(function (Classroom $classroom) {
+            $classroom->join_code ??= self::generateJoinCode();
+        });
+    }
+
+    /** Kode baru yang belum dipakai kelas lain. */
+    public static function generateJoinCode(): string
+    {
+        do {
+            $code = '';
+            for ($i = 0; $i < self::JOIN_CODE_LENGTH; $i++) {
+                $code .= self::JOIN_CODE_CHARACTERS[random_int(0, strlen(self::JOIN_CODE_CHARACTERS) - 1)];
+            }
+        } while (self::where('join_code', $code)->exists());
+
+        return $code;
+    }
+
+    /** Ketikan siswa dirapikan: huruf besar, tanpa spasi atau strip ("abc-123" jadi "ABC123"). */
+    public static function normalizeJoinCode(?string $input): string
+    {
+        return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $input));
+    }
 
     protected function casts(): array
     {
@@ -68,6 +104,12 @@ class Classroom extends Model
         return $this->belongsToMany(User::class, 'classroom_members')->withTimestamps();
     }
 
+    /** Siswa anggota yang akunnya masih aktif (yang nonaktif tidak dihitung di pengumpulan & rekap). */
+    public function activeStudents(): BelongsToMany
+    {
+        return $this->students()->where('users.is_active', true);
+    }
+
     /** Topik/bab, sesuai urutan. */
     public function topics(): HasMany
     {
@@ -82,6 +124,12 @@ class Classroom extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);
+    }
+
+    /** Forum kelas (PB-19): pengumuman terbaru di atas. */
+    public function announcements(): HasMany
+    {
+        return $this->hasMany(Announcement::class)->latest()->latest('id');
     }
 
     public function isTaughtBy(User $user): bool

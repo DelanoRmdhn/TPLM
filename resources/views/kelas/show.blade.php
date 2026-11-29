@@ -8,22 +8,15 @@
 
 {{-- Kepala kelas: blok berwarna mapel --}}
 @section('hero')
-    <x-subject-hero :subject="$classroom->subject">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-white/25 px-3 py-1 text-caption font-extrabold">
-            <x-icon :name="$classroom->subject->iconName()" variant="fill" class="size-4" />
-            {{ $classroom->subject->name }}
-        </span>
-        <h1 class="mt-3 text-display font-extrabold">{{ $classroom->name }}</h1>
-        <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold opacity-90">
-            <span class="inline-flex items-center gap-1.5"><x-icon name="chalkboard-teacher" class="size-5" />{{ $classroom->teacher->name }}</span>
-            <span class="inline-flex items-center gap-1.5"><x-icon name="calendar-blank" class="size-5" />{{ $classroom->academic_year }}</span>
-        </p>
-    </x-subject-hero>
+    @include('kelas._hero')
 @endsection
 
 @section('content')
 
-    {{-- Aksi kelas, menumpuk di atas hero --}}
+    {{-- Tab kelas, menumpuk di atas hero --}}
+    @include('kelas._tabs', ['active' => 'tugas'])
+
+    {{-- Aksi kelas --}}
     <x-card padding="p-3">
         @if ($canOwn)
             <div class="grid grid-cols-3 gap-2">
@@ -35,6 +28,54 @@
             </div>
         @else
             <x-button variant="soft" icon="users-three" :href="route('kelas.anggota', $classroom)" block>Lihat Teman Sekelas</x-button>
+        @endif
+
+        {{-- PB-28: kode gabung kelas, hanya terlihat guru pengajar --}}
+        @if ($canManage)
+            <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control bg-background p-3">
+                <span class="min-w-0 flex-1">
+                    <span class="block text-caption font-bold text-text-muted">Kode kelas</span>
+                    @if ($classroom->join_code)
+                        <span class="block font-mono text-h1 font-extrabold tracking-[0.2em]" data-join-code>{{ $classroom->join_code }}</span>
+                    @else
+                        <span class="block font-bold text-text-muted">Dimatikan. Siswa tidak bisa bergabung sendiri.</span>
+                    @endif
+                </span>
+                <span class="flex gap-1.5">
+                    @if ($classroom->join_code)
+                        <x-button type="button" variant="soft" size="sm" icon="copy" data-copy-code>Salin</x-button>
+                        <form method="POST" action="{{ route('kelas.kode.reset', $classroom) }}"
+                            data-confirm-title="Ganti kode kelas?" data-confirm="Kode lama langsung tidak bisa dipakai lagi." data-confirm-label="Ya, ganti">
+                            @csrf
+                            <x-button variant="soft" size="sm" icon="arrows-clockwise">Ganti</x-button>
+                        </form>
+                        <form method="POST" action="{{ route('kelas.kode.disable', $classroom) }}"
+                            data-confirm-title="Matikan kode kelas?" data-confirm="Siswa tidak bisa bergabung sendiri sampai kodenya dinyalakan lagi." data-confirm-label="Ya, matikan" data-confirm-tone="danger">
+                            @csrf
+                            @method('DELETE')
+                            <x-button variant="ghost" size="sm" icon="prohibit" class="text-danger hover:bg-danger-50">Matikan</x-button>
+                        </form>
+                    @else
+                        <form method="POST" action="{{ route('kelas.kode.reset', $classroom) }}">
+                            @csrf
+                            <x-button variant="soft" size="sm" icon="key">Nyalakan</x-button>
+                        </form>
+                    @endif
+                </span>
+            </div>
+            @if ($classroom->join_code)
+                <script>
+                    document.querySelector('[data-copy-code]').addEventListener('click', async () => {
+                        const code = document.querySelector('[data-join-code]').textContent.trim();
+                        try {
+                            await navigator.clipboard.writeText(code);
+                            window.showToast('Kode ' + code + ' disalin.', 'info');
+                        } catch (e) {
+                            window.showToast('Kode kelas: ' + code, 'info');
+                        }
+                    });
+                </script>
+            @endif
         @endif
     </x-card>
 
@@ -65,8 +106,8 @@
     {{-- Guru: buat tugas / materi / topik --}}
     @if ($canManage)
         <div class="grid grid-cols-2 gap-3">
-            <x-button :href="route('kelas.tugas.create', $classroom)" icon="clipboard-text">Buat Tugas</x-button>
-            <x-button :href="route('kelas.materi.create', $classroom)" variant="secondary" icon="book-open">Buat Materi</x-button>
+            <x-button :href="route('kelas.tugas.create', $classroom)" icon="clipboard-text" class="px-3! whitespace-nowrap">Buat Tugas</x-button>
+            <x-button :href="route('kelas.materi.create', $classroom)" variant="secondary" icon="book-open" class="px-3! whitespace-nowrap">Buat Materi</x-button>
         </div>
 
         <form method="POST" action="{{ route('kelas.topik.store', $classroom) }}" class="flex gap-2">

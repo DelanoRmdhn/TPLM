@@ -31,7 +31,7 @@
 
             @foreach ($kelas->assignments as $tugas)
                 <div class="mt-4">
-                    <a href="{{ route('kelas.tugas.show', [$kelas->classroom, $tugas->assignment]) }}" class="flex items-center gap-2 font-extrabold text-brand">
+                    <a href="{{ route('kelas.tugas.show', [$kelas->classroom, $tugas->assignment]) }}" class="flex min-h-12 items-center gap-2 font-extrabold text-brand">
                         <x-icon name="clipboard-text" class="size-5" />
                         <span class="min-w-0 flex-1">{{ $tugas->assignment->title }}</span>
                         <x-chip tone="sunny">{{ $tugas->submissions->count() }} belum dinilai</x-chip>

@@ -22,13 +22,15 @@ class ClassroomRecap
      */
     public function for(Classroom $classroom): object
     {
+        // Tugas terjadwal belum punya pengumpulan, jadi belum masuk rekap
         $assignments = $classroom->assignments()
+            ->published()
             ->with(['grades', 'submissions' => fn ($q) => $q->whereNotNull('submitted_at')])
             ->orderBy('due_at')
             ->orderBy('id')
             ->get();
 
-        $rows = $classroom->students()->orderBy('name')->get()->map(function (User $student) use ($assignments) {
+        $rows = $classroom->activeStudents()->orderBy('name')->get()->map(function (User $student) use ($assignments) {
             $cells = $assignments->mapWithKeys(function (Assignment $assignment) use ($student) {
                 $submission = $assignment->submissions->firstWhere('student_id', $student->id);
                 $grade = $assignment->grades->firstWhere('student_id', $student->id);

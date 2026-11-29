@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Classroom;
 use App\Models\Material;
+use App\Notifications\MaterialPublished;
 use App\Services\AttachmentUploader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -58,6 +60,8 @@ class MaterialController extends Controller
             $uploader->cleanup();
             throw $e;
         }
+
+        Notification::send($classroom->activeStudents()->get(), new MaterialPublished($material->setRelation('classroom', $classroom)));
 
         return redirect()->route('kelas.materi.show', [$classroom, $material])
             ->with('status', 'Materi berhasil ditambahkan.');

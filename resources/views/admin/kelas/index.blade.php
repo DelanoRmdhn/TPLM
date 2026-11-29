@@ -54,6 +54,9 @@
                     <x-chip icon="calendar-blank">{{ $kelas->academic_year }}</x-chip>
                 </div>
 
+                {{-- PB-27: jumlah tugas dan tingkat pengumpulan --}}
+                <x-activity-meter :activity="$activity[$kelas->id]" />
+
                 <form method="POST" action="{{ route('admin.kelas.guru', $kelas) }}" class="flex gap-2"
                     data-confirm-title="Pindahkan kelas?" data-confirm="{{ $kelas->name.' akan diajar guru yang dipilih. Guru lama tidak bisa membukanya lagi.' }}" data-confirm-label="Ya, pindahkan">
                     @csrf

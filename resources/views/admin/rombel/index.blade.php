@@ -57,6 +57,24 @@
                             </form>
                         @endunless
                     </div>
+
+                    {{-- Wali kelas: bisa reset kata sandi & menyetujui pendaftaran siswa rombel ini --}}
+                    <form method="POST" action="{{ route('admin.rombel.wali', $rombel) }}" class="flex gap-2 border-t border-border pt-3">
+                        @csrf
+                        @method('PUT')
+                        <div class="relative min-w-0 flex-1">
+                            <label for="wali-{{ $rombel->id }}" class="sr-only">Wali kelas {{ $rombel->name }}</label>
+                            <select id="wali-{{ $rombel->id }}" name="homeroom_teacher_id"
+                                class="h-11 w-full appearance-none rounded-control border-2 border-border bg-surface pr-9 pl-3 text-caption font-bold outline-none focus:border-brand">
+                                <option value="">Belum ada wali kelas</option>
+                                @foreach ($teachers as $teacher)
+                                    <option value="{{ $teacher->id }}" @selected($rombel->homeroom_teacher_id === $teacher->id)>Wali: {{ $teacher->name }}</option>
+                                @endforeach
+                            </select>
+                            <x-icon name="caret-down" variant="bold" class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-muted" />
+                        </div>
+                        <x-button variant="soft" size="sm" class="shrink-0">Simpan</x-button>
+                    </form>
                 </article>
             @empty
                 <x-card class="sm:col-span-2">

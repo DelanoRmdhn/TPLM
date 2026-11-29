@@ -20,11 +20,12 @@ class GradePublished extends Notification
     public function toArray(object $notifiable): array
     {
         $assignment = $this->grade->assignment;
-        $what = $this->updated ? 'Nilai diperbarui' : 'Tugas dinilai';
+        // Spek S3: "Nilai keluar: [judul]"
+        $what = $this->updated ? 'Nilai diperbarui' : 'Nilai keluar';
 
         return [
             'message' => "{$what}: {$assignment->title}, nilai {$this->grade->score}/{$assignment->max_score}",
-            'url' => route('kelas.tugas.show', [$assignment->classroom_id, $assignment]),
+            'url' => route('kelas.tugas.show', [$assignment->classroom_id, $assignment], absolute: false),
         ];
     }
 }

@@ -395,11 +395,11 @@ class AssignmentTest extends TestCase
 
         $this->actingAs($this->guru)->get($this->url($tugas))
             ->assertDontSee('Hapus Tugas')
-            ->assertSee('Tugas ini sudah dikumpulkan siswa, jadi tidak bisa dihapus.');
+            ->assertSee('Tugas ini sudah dikumpulkan atau dinilai, jadi tidak bisa dihapus.');
 
         $this->actingAs($this->guru)->delete($this->url($tugas))
             ->assertRedirect($this->url($tugas))
-            ->assertSessionHasErrors(['tugas' => 'Tugas ini sudah dikumpulkan siswa, jadi tidak bisa dihapus.']);
+            ->assertSessionHasErrors(['tugas' => 'Tugas ini sudah dikumpulkan atau dinilai, jadi tidak bisa dihapus.']);
 
         $this->assertSame(1, Assignment::count());
         $this->assertSame(1, Submission::count());
@@ -502,5 +502,22 @@ class AssignmentTest extends TestCase
         $this->actingAs($this->guru)->get($this->url($tugas, "/siswa/{$this->ani->id}"))->assertOk()->assertSee('Kelas ini diarsipkan');
         $this->actingAs($this->guru)->put($this->url($tugas, "/siswa/{$this->ani->id}"), ['score' => 100])->assertForbidden();
         $this->assertSame(85, Grade::first()->score);
+    }
+
+    /** Regresi SQA: nilai yang diberikan tanpa pengumpulan (mis. tugas lisan) tidak boleh ikut terhapus. */
+    public function test_tugas_yang_sudah_dinilai_tanpa_pengumpulan_tidak_bisa_dihapus(): void
+    {
+        $tugas = $this->tugas();
+        Grade::create(['assignment_id' => $tugas->id, 'student_id' => $this->ani->id, 'score' => 80]);
+
+        $this->actingAs($this->guru)->get($this->url($tugas))
+            ->assertDontSee('Hapus Tugas')
+            ->assertSee('Tugas ini sudah dikumpulkan atau dinilai, jadi tidak bisa dihapus.');
+
+        $this->actingAs($this->guru)->delete($this->url($tugas))
+            ->assertSessionHasErrors(['tugas' => 'Tugas ini sudah dikumpulkan atau dinilai, jadi tidak bisa dihapus.']);
+
+        $this->assertModelExists($tugas);
+        $this->assertSame(1, Grade::count());
     }
 }

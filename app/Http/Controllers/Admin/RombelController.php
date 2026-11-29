@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Rombel;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,8 +20,26 @@ class RombelController extends Controller
     public function index(): View
     {
         return view('admin.rombel.index', [
-            'rombels' => Rombel::query()->withCount(['students', 'classrooms'])->orderBy('name')->get(),
+            'rombels' => Rombel::query()->with('homeroomTeacher')->withCount(['students', 'classrooms'])->orderBy('name')->get(),
+            'teachers' => User::where('role', Role::Guru)->where('is_active', true)->orderBy('name')->get(),
         ]);
+    }
+
+    /** Tetapkan wali kelas (guru aktif) atau kosongkan. */
+    public function updateHomeroomTeacher(Request $request, Rombel $rombel): RedirectResponse
+    {
+        $data = $request->validate([
+            'homeroom_teacher_id' => ['nullable', Rule::exists('users', 'id')->where('role', Role::Guru->value)->where('is_active', true)],
+        ], [
+            'homeroom_teacher_id.exists' => 'Guru tidak ditemukan atau belum aktif.',
+        ]);
+
+        $rombel->update(['homeroom_teacher_id' => $data['homeroom_teacher_id'] ?? null]);
+        $teacher = $rombel->homeroomTeacher;
+
+        return redirect()->route('admin.rombel.index')->with('status', $teacher
+            ? "{$teacher->name} sekarang wali kelas {$rombel->name}."
+            : "Wali kelas {$rombel->name} dikosongkan.");
     }
 
     public function store(Request $request): RedirectResponse

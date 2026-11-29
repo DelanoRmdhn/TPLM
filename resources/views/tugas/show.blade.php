@@ -293,6 +293,13 @@
         </script>
     @endif
 
+    {{-- FR-22, PB-23: bertanya ke guru tanpa dilihat teman --}}
+    @include('tugas._komentar', [
+        'action' => $classroom->isArchived() ? null : route('kelas.tugas.komentar', [$classroom, $assignment]),
+        'hint' => 'Hanya kamu dan guru yang bisa membaca.',
+        'placeholder' => 'Mau tanya apa ke guru? Contoh: Bu, nomor 3 maksudnya bagaimana?',
+    ])
+
     </div>
     </div>
 

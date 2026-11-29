@@ -27,6 +27,12 @@ class AssignmentFactory extends Factory
         ];
     }
 
+    /** Dijadwalkan terbit besok (FR-17); tenggatnya tiga hari lagi. */
+    public function scheduled(): static
+    {
+        return $this->state(fn () => ['publish_at' => now()->addDay(), 'due_at' => now()->addDays(3)]);
+    }
+
     public function pastDue(): static
     {
         return $this->state(fn () => ['due_at' => now()->subHour()]);

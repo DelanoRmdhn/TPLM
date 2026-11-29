@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Classroom;
 use App\Models\RegistrationSetting;
 use App\Models\Rombel;
 use App\Models\User;
@@ -143,5 +144,31 @@ class AdminAccountTest extends TestCase
     public function test_rombel_huruf_kecil_disamakan(): void
     {
         $this->assertSame(Rombel::findOrCreateByName('4-a')->id, Rombel::findOrCreateByName(' 4A ')->id);
+    }
+
+    /** Regresi SQA: mengubah peran akun yang sudah dipakai di kelas membuat data tidak konsisten. */
+    public function test_peran_akun_yang_sudah_dipakai_di_kelas_tidak_bisa_diubah(): void
+    {
+        $rombel = Rombel::findOrCreateByName('4A');
+        $guru = User::factory()->create(['role' => Role::Guru, 'name' => 'Bu Siti', 'username' => 'busiti']);
+        $kelas = Classroom::factory()->create(['teacher_id' => $guru->id, 'rombel_id' => $rombel->id]);
+        $ani = User::factory()->create(['role' => Role::Siswa, 'name' => 'Ani', 'username' => '0012345601', 'rombel_id' => $rombel->id]);
+        $this->assertTrue($kelas->hasStudent($ani));
+
+        $pesan = 'Peran tidak bisa diubah karena akun ini sudah dipakai di kelas. Buat akun baru untuk peran yang lain.';
+
+        $this->actingAs($this->admin)->put("/admin/akun/{$ani->id}", ['role' => 'guru', 'name' => 'Ani', 'username' => 'ani.guru'])
+            ->assertSessionHasErrors(['role' => $pesan]);
+        $this->actingAs($this->admin)->put("/admin/akun/{$guru->id}", ['role' => 'siswa', 'name' => 'Bu Siti', 'username' => '0012345699', 'rombel' => '4A'])
+            ->assertSessionHasErrors(['role' => $pesan]);
+
+        $this->assertSame(Role::Siswa, $ani->fresh()->role);
+        $this->assertSame(Role::Guru, $guru->fresh()->role);
+
+        // Akun yang belum dipakai di kelas mana pun boleh diubah perannya (mis. salah pilih saat membuat)
+        $baru = User::factory()->create(['role' => Role::Guru, 'name' => 'Salah Peran', 'username' => 'salahperan']);
+        $this->actingAs($this->admin)->put("/admin/akun/{$baru->id}", ['role' => 'siswa', 'name' => 'Salah Peran', 'username' => '0012345688', 'rombel' => '4A'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(Role::Siswa, $baru->fresh()->role);
     }
 }

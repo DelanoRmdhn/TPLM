@@ -62,6 +62,15 @@
             </p>
         @endif
     </x-card>
+
+    {{-- FR-22, PB-23: percakapan pribadi dengan siswa ini --}}
+    <div class="mt-4">
+        @include('tugas._komentar', [
+            'action' => $canManage ? route('kelas.tugas.nilai.komentar', [$classroom, $assignment, $student]) : null,
+            'hint' => "Hanya kamu dan {$student->name} yang bisa membaca.",
+            'placeholder' => 'Tulis balasan atau masukan untuk '.$student->name,
+        ])
+    </div>
     </div>
 
     <div class="lg:sticky lg:top-6 lg:col-span-5">

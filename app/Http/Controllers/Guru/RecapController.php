@@ -25,7 +25,7 @@ class RecapController extends Controller
     {
         [$archived, $active] = $request->user()->teachingClassrooms()
             ->with('subject')
-            ->withCount(['students', 'assignments'])
+            ->withCount(['activeStudents as students_count', 'assignments' => fn ($query) => $query->published()])
             ->orderBy('name')
             ->get()
             ->partition->isArchived();

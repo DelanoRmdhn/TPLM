@@ -20,6 +20,9 @@
         </div>
 
         <div class="flex flex-wrap gap-2">
+            @if ($assignment->isScheduled())
+                <x-chip icon="clock-countdown" tone="brand">Terbit {{ $assignment->publish_at->translatedFormat('D, j M Y, H.i') }} WIB</x-chip>
+            @endif
             <x-chip icon="alarm" :tone="$assignment->isPastDue() ? 'danger' : 'neutral'">{{ $assignment->due_at->translatedFormat('D, j M Y, H.i') }} WIB</x-chip>
             <x-chip icon="star">Nilai maksimal {{ $assignment->max_score }}</x-chip>
         </div>
@@ -59,6 +62,9 @@
                         </span>
                         <span class="min-w-0 flex-1">
                             <span class="block truncate font-bold">{{ $row->student->name }}</span>
+                            @if ($row->newComment)
+                                <span class="flex items-center gap-1 text-caption font-bold text-brand"><x-icon name="chat-circle-dots" variant="fill" class="size-4" />Komentar baru</span>
+                            @endif
                             @if ($row->submission)
                                 <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-caption text-text-muted">
                                     <span class="inline-flex items-center gap-1"><x-icon name="calendar-check" class="size-4" />{{ $row->submission->submitted_at->translatedFormat('j M, H.i') }}</span>
@@ -92,7 +98,12 @@
                         <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-border text-caption font-extrabold text-text-muted">
                             {{ mb_strtoupper(mb_substr($row->student->name, 0, 1)) }}
                         </span>
-                        <span class="min-w-0 flex-1 truncate font-bold">{{ $row->student->name }}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate font-bold">{{ $row->student->name }}</span>
+                            @if ($row->newComment)
+                                <span class="flex items-center gap-1 text-caption font-bold text-brand"><x-icon name="chat-circle-dots" variant="fill" class="size-4" />Komentar baru</span>
+                            @endif
+                        </span>
                         <x-status-badge :status="$row->status" class="shrink-0" />
                     </a>
                 </li>
@@ -118,7 +129,7 @@
     @else
         <p class="flex items-center justify-center gap-1.5 text-center text-caption text-text-muted">
             <x-icon name="lock-key" class="size-4" />
-            Tugas ini sudah dikumpulkan siswa, jadi tidak bisa dihapus.
+            Tugas ini sudah dikumpulkan atau dinilai, jadi tidak bisa dihapus.
         </p>
     @endif
 

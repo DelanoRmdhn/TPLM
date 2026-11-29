@@ -28,17 +28,17 @@
             <span class="block font-extrabold">Pendaftaran akun mandiri</span>
             <span class="block text-caption {{ $registrationOpen ? 'font-bold text-success' : 'text-text-muted' }}">Status: {{ $registrationOpen ? 'Dibuka' : 'Ditutup' }}</span>
         </span>
-        <form method="POST" action="{{ route('admin.pendaftaran.update') }}">
+        <form method="POST" action="{{ route('admin.pendaftaran.update') }}" class="w-full sm:w-auto">
             @csrf
             @method('PUT')
             <input type="hidden" name="is_open" value="{{ $registrationOpen ? 0 : 1 }}">
-            <x-button :variant="$registrationOpen ? 'danger' : 'primary'" size="sm">{{ $registrationOpen ? 'Tutup Pendaftaran' : 'Buka Pendaftaran' }}</x-button>
+            <x-button :variant="$registrationOpen ? 'danger' : 'primary'" class="w-full sm:w-auto">{{ $registrationOpen ? 'Tutup Pendaftaran' : 'Buka Pendaftaran' }}</x-button>
         </form>
     </x-card>
 
     <div class="grid grid-cols-2 gap-3">
-        <x-button :href="route('admin.akun.create')" icon="user-plus">Tambah Akun</x-button>
-        <x-button :href="route('admin.impor.index')" variant="secondary" icon="microsoft-excel-logo">Impor Excel</x-button>
+        <x-button :href="route('admin.akun.create')" icon="user-plus" class="px-3! whitespace-nowrap">Tambah Akun</x-button>
+        <x-button :href="route('admin.impor.index')" variant="secondary" icon="microsoft-excel-logo" class="px-3! whitespace-nowrap">Impor Excel</x-button>
     </div>
 
     {{-- Cari & saring --}}
@@ -53,7 +53,7 @@
             @foreach ([
                 ['peran', 'Peran', ['' => 'Peran', 'siswa' => 'Siswa', 'guru' => 'Guru']],
                 ['rombel', 'Rombel', ['' => 'Rombel'] + $rombels->pluck('name', 'id')->all()],
-                ['status', 'Status', ['' => 'Status', 'aktif' => 'Aktif', 'nonaktif' => 'Nonaktif']],
+                ['status', 'Status', ['' => 'Status', 'aktif' => 'Aktif', 'menunggu' => 'Menunggu', 'nonaktif' => 'Nonaktif']],
             ] as [$field, $label, $options])
                 <div class="relative">
                     <label for="saring-{{ $field }}" class="sr-only">{{ $label }}</label>
@@ -73,7 +73,7 @@
     <section class="space-y-3">
         <p class="text-caption font-bold text-text-muted">{{ $users->total() }} akun</p>
 
-        <div class="grid gap-3 lg:grid-cols-2">
+        <div class="grid gap-3 xl:grid-cols-2">
         @forelse ($users as $user)
             <article @class(['rounded-card bg-surface p-4 shadow-card', 'opacity-70' => ! $user->is_active])>
                 <div class="flex items-start gap-3">
@@ -90,7 +90,11 @@
                             @endif
                         </p>
                     </div>
-                    <x-chip :tone="$user->is_active ? 'success' : 'neutral'" :icon="$user->is_active ? 'check-circle' : 'prohibit'">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</x-chip>
+                    @if ($user->awaiting_approval)
+                        <x-chip tone="sunny" icon="hourglass-medium">Menunggu</x-chip>
+                    @else
+                        <x-chip :tone="$user->is_active ? 'success' : 'neutral'" :icon="$user->is_active ? 'check-circle' : 'prohibit'">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</x-chip>
+                    @endif
                 </div>
 
                 <div class="mt-3 flex flex-wrap gap-2">
@@ -112,7 +116,7 @@
                     @else
                         <form method="POST" action="{{ route('admin.akun.activate', $user) }}">
                             @csrf
-                            <x-button variant="ghost" size="sm" icon="check-circle" class="text-success hover:bg-success-50">Aktifkan</x-button>
+                            <x-button variant="ghost" size="sm" icon="check-circle" class="text-success hover:bg-success-50">{{ $user->awaiting_approval ? 'Setujui' : 'Aktifkan' }}</x-button>
                         </form>
                     @endif
                 </div>

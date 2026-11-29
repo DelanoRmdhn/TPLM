@@ -8,6 +8,9 @@ use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\RegistrationSettingController;
 use App\Http\Controllers\Admin\RombelController;
 use App\Http\Controllers\Admin\SubjectController;
+use App\Http\Controllers\AnnouncementCommentController;
+use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\AssignmentCommentController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\Auth\LoginController;
@@ -19,11 +22,13 @@ use App\Http\Controllers\Guru\AssignmentController as GuruAssignmentController;
 use App\Http\Controllers\Guru\ClassroomController;
 use App\Http\Controllers\Guru\GradeController;
 use App\Http\Controllers\Guru\GradingController;
+use App\Http\Controllers\Guru\HomeroomController;
 use App\Http\Controllers\Guru\RecapController;
 use App\Http\Controllers\Guru\TopicController;
 use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Siswa\BerandaController as SiswaBerandaController;
+use App\Http\Controllers\Siswa\JoinClassroomController;
 use App\Http\Controllers\Siswa\SubmissionController;
 use App\Http\Controllers\Siswa\TaskController;
 use App\Http\Controllers\SubmissionFileController;
@@ -67,6 +72,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/beranda', SiswaBerandaController::class)->name('beranda');
             Route::get('/tugas', [TaskController::class, 'index'])->name('tugas');
             Route::get('/nilai', [TaskController::class, 'grades'])->name('nilai');
+
+            // PB-28: gabung kelas pakai kode (dibatasi supaya kode tidak bisa ditebak-tebak)
+            Route::post('/gabung-kelas', JoinClassroomController::class)->middleware('throttle:10,1')->name('gabung');
         });
 
         // Guru
@@ -78,6 +86,10 @@ Route::middleware('auth')->group(function () {
             // Menu Penilaian & Rekap
             Route::get('/penilaian', [GradingController::class, 'index'])->name('penilaian');
             Route::get('/rekap', [RecapController::class, 'index'])->name('rekap');
+
+            // Wali kelas: reset kata sandi siswa rombelnya
+            Route::get('/wali', [HomeroomController::class, 'index'])->name('wali');
+            Route::post('/wali/siswa/{student}/reset-kata-sandi', [HomeroomController::class, 'resetPassword'])->name('wali.reset-password');
         });
 
         // Kelas: guru pengajar & siswa anggota (dicek di ClassroomPolicy)
@@ -87,6 +99,10 @@ Route::middleware('auth')->group(function () {
 
             // S13: anggota kelas
             Route::get('/kelas/{classroom}/anggota', [ClassroomMemberController::class, 'index'])->name('kelas.anggota');
+
+            // S1, PB-19, PB-20: forum kelas (baca semua anggota, komentar guru & siswa)
+            Route::get('/kelas/{classroom}/forum', [AnnouncementController::class, 'index'])->name('kelas.forum');
+            Route::post('/kelas/{classroom}/pengumuman/{announcement}/komentar', [AnnouncementCommentController::class, 'store'])->name('kelas.pengumuman.komentar');
 
             // M03c/M03c2: buka materi & file
             Route::get('/kelas/{classroom}/materi/{material}', [MaterialController::class, 'show'])
@@ -105,6 +121,9 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:siswa')->scopeBindings()->group(function () {
             Route::post('/kelas/{classroom}/tugas/{assignment}/kumpul', [SubmissionController::class, 'store'])->name('kelas.tugas.kumpul');
             Route::post('/kelas/{classroom}/tugas/{assignment}/batal', [SubmissionController::class, 'cancel'])->name('kelas.tugas.batal');
+
+            // FR-22, PB-23: komentar pribadi siswa ke guru
+            Route::post('/kelas/{classroom}/tugas/{assignment}/komentar', [AssignmentCommentController::class, 'storeByStudent'])->name('kelas.tugas.komentar');
         });
 
         // Kelola kelas: hanya guru pengajar
@@ -114,6 +133,10 @@ Route::middleware('auth')->group(function () {
             Route::put('/kelas/{classroom}', [ClassroomController::class, 'update'])->name('kelas.update');
             Route::delete('/kelas/{classroom}', [ClassroomController::class, 'destroy'])->name('kelas.destroy');
             Route::post('/kelas/{classroom}/arsip', [ClassroomController::class, 'archive'])->name('kelas.archive');
+
+            // PB-28: ganti atau matikan kode gabung kelas
+            Route::post('/kelas/{classroom}/kode', [ClassroomController::class, 'resetJoinCode'])->name('kelas.kode.reset');
+            Route::delete('/kelas/{classroom}/kode', [ClassroomController::class, 'disableJoinCode'])->name('kelas.kode.disable');
             Route::post('/kelas/{classroom}/pulihkan', [ClassroomController::class, 'restore'])->name('kelas.restore');
 
             // Rekap nilai kelas + unduh Excel
@@ -123,6 +146,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/kelas/{classroom}/anggota/rombel', [ClassroomMemberController::class, 'addRombel'])->name('kelas.anggota.rombel');
             Route::post('/kelas/{classroom}/anggota', [ClassroomMemberController::class, 'store'])->name('kelas.anggota.store');
             Route::delete('/kelas/{classroom}/anggota/{student}', [ClassroomMemberController::class, 'destroy'])->name('kelas.anggota.destroy');
+
+            // PB-19, PB-20: kelola pengumuman & komentar forum
+            Route::post('/kelas/{classroom}/pengumuman', [AnnouncementController::class, 'store'])->name('kelas.pengumuman.store');
+            Route::get('/kelas/{classroom}/pengumuman/{announcement}/ubah', [AnnouncementController::class, 'edit'])->name('kelas.pengumuman.edit');
+            Route::put('/kelas/{classroom}/pengumuman/{announcement}', [AnnouncementController::class, 'update'])->name('kelas.pengumuman.update');
+            Route::delete('/kelas/{classroom}/pengumuman/{announcement}', [AnnouncementController::class, 'destroy'])->name('kelas.pengumuman.destroy');
+            Route::post('/kelas/{classroom}/pengumuman/{announcement}/komentar-aktif', [AnnouncementController::class, 'toggleComments'])->name('kelas.pengumuman.toggle-komentar');
+            Route::delete('/kelas/{classroom}/pengumuman/{announcement}/komentar/{comment}', [AnnouncementCommentController::class, 'destroy'])->name('kelas.pengumuman.komentar.destroy');
 
             // PB-09: topik
             Route::post('/kelas/{classroom}/topik', [TopicController::class, 'store'])->name('kelas.topik.store');
@@ -150,6 +181,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('role:guru')->group(function () {
             Route::get('/kelas/{classroom}/tugas/{assignment}/siswa/{student}', [GradeController::class, 'edit'])->name('kelas.tugas.nilai.edit');
             Route::put('/kelas/{classroom}/tugas/{assignment}/siswa/{student}', [GradeController::class, 'update'])->name('kelas.tugas.nilai.update');
+            Route::post('/kelas/{classroom}/tugas/{assignment}/siswa/{student}/komentar', [AssignmentCommentController::class, 'storeByTeacher'])->name('kelas.tugas.nilai.komentar');
         });
 
         // Admin
@@ -192,6 +224,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/rombel', [RombelController::class, 'index'])->name('rombel.index');
             Route::post('/rombel', [RombelController::class, 'store'])->name('rombel.store');
             Route::put('/rombel/{rombel}', [RombelController::class, 'update'])->name('rombel.update');
+            Route::put('/rombel/{rombel}/wali', [RombelController::class, 'updateHomeroomTeacher'])->name('rombel.wali');
             Route::delete('/rombel/{rombel}', [RombelController::class, 'destroy'])->name('rombel.destroy');
         });
     });

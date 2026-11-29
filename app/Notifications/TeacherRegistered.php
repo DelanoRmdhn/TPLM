@@ -21,7 +21,7 @@ class TeacherRegistered extends Notification
     {
         return [
             'message' => "{$this->teacher->name} mendaftar sebagai guru dan menunggu diaktifkan",
-            'url' => route('admin.akun.index', ['peran' => 'guru', 'status' => 'nonaktif']),
+            'url' => route('admin.akun.index', ['peran' => 'guru', 'status' => 'menunggu'], absolute: false),
         ];
     }
 }

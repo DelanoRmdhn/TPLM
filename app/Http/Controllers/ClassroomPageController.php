@@ -17,13 +17,18 @@ class ClassroomPageController extends Controller
     {
         Gate::authorize('view', $classroom);
 
-        $classroom->load(['teacher', 'subject', 'topics.materials.attachments', 'topics.assignments']);
+        // PB-21: siswa hanya melihat tugas yang sudah terbit; guru melihat semua (yang terjadwal diberi tanda)
+        $isStudent = $request->user()->isSiswa();
+        $visible = fn ($query) => $query->when($isStudent, fn ($q) => $q->published());
+
+        $classroom->load(['teacher', 'subject', 'topics.materials.attachments', 'topics.assignments' => $visible]);
         $canManage = Gate::allows('manage', $classroom);
 
         // Status tiap tugas untuk siswa yang sedang login (PB-13)
         $statuses = [];
-        if ($request->user()->isSiswa()) {
+        if ($isStudent) {
             $assignments = $classroom->assignments()
+                ->published()
                 ->with([
                     'submissions' => fn ($q) => $q->where('student_id', $request->user()->id),
                     'grades' => fn ($q) => $q->where('student_id', $request->user()->id),
@@ -45,7 +50,7 @@ class ClassroomPageController extends Controller
             'canOwn' => Gate::allows('own', $classroom),
             'statuses' => $statuses,
             'withoutTopic' => $classroom->materials()->whereNull('topic_id')->with('attachments')->latest()->get(),
-            'assignmentsWithoutTopic' => $classroom->assignments()->whereNull('topic_id')->latest()->get(),
+            'assignmentsWithoutTopic' => $visible($classroom->assignments()->whereNull('topic_id'))->latest()->get(),
         ]);
     }
 }

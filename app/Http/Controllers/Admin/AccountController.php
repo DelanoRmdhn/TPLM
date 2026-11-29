@@ -31,6 +31,7 @@ class AccountController extends Controller
             })
             ->when(in_array($request->peran, ['guru', 'siswa'], true), fn ($query) => $query->where('role', $request->peran))
             ->when($request->filled('rombel'), fn ($query) => $query->where('rombel_id', $request->rombel))
+            ->when($request->status === 'menunggu', fn ($query) => $query->where('awaiting_approval', true))
             ->when($request->status === 'nonaktif', fn ($query) => $query->where('is_active', false))
             ->when($request->status === 'aktif', fn ($query) => $query->where('is_active', true))
             ->orderBy('role')
@@ -88,7 +89,17 @@ class AccountController extends Controller
     {
         $this->ensureManageable($user);
 
-        $user->update($this->validated($request, $user));
+        $data = $this->validated($request, $user);
+
+        // Akun yang sudah dipakai di kelas tidak boleh ganti peran: siswa akan tetap tercatat sebagai anggota,
+        // atau kelas yang diajar guru jadi tanpa pengajar. Lebih aman buat akun baru untuk peran lain.
+        if ($data['role'] !== $user->role->value && $this->usedInClassrooms($user)) {
+            throw ValidationException::withMessages([
+                'role' => 'Peran tidak bisa diubah karena akun ini sudah dipakai di kelas. Buat akun baru untuk peran yang lain.',
+            ]);
+        }
+
+        $user->update($data);
 
         return redirect()->route('admin.akun.index')->with('status', "Akun {$user->name} berhasil diubah.");
     }
@@ -112,9 +123,10 @@ class AccountController extends Controller
     {
         $this->ensureManageable($user);
 
-        $user->update(['is_active' => true]);
+        $wasPending = $user->awaiting_approval;
+        $user->update(['is_active' => true, 'awaiting_approval' => false]);
 
-        return back()->with('status', "Akun {$user->name} diaktifkan lagi.");
+        return back()->with('status', $wasPending ? "Pendaftaran {$user->name} disetujui." : "Akun {$user->name} diaktifkan lagi.");
     }
 
     /** PB-04: reset kata sandi, pengguna wajib menggantinya saat login berikutnya. */
@@ -122,12 +134,7 @@ class AccountController extends Controller
     {
         $this->ensureManageable($user);
 
-        $password = TemporaryPassword::generate();
-
-        $user->update([
-            'password' => $password,
-            'must_change_password' => true,
-        ]);
+        $password = TemporaryPassword::assignTo($user);
 
         return back()->with('temporary_password', [
             'title' => 'Kata sandi berhasil direset',
@@ -135,6 +142,14 @@ class AccountController extends Controller
             'username' => $user->username,
             'password' => $password,
         ]);
+    }
+
+    /** Sudah mengajar/mewalikan kelas (guru) atau menjadi anggota kelas (siswa). */
+    private function usedInClassrooms(User $user): bool
+    {
+        return $user->isGuru()
+            ? $user->teachingClassrooms()->exists() || $user->homeroomRombels()->exists()
+            : $user->classrooms()->exists();
     }
 
     /** Admin hanya mengelola akun guru dan siswa. */

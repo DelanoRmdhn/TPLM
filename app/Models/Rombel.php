@@ -4,13 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Rombel (rombongan belajar), mis. "4A". Daftarnya dikelola admin.
  * Format nama selalu angka kelas + huruf tanpa strip, supaya "4-A", "4a", dan "4 A" dianggap sama.
  */
-#[Fillable(['name', 'grade_level'])]
+#[Fillable(['name', 'grade_level', 'homeroom_teacher_id'])]
 class Rombel extends Model
 {
     /** Angka kelas 1–6 lalu huruf, mis. 4A. */
@@ -20,6 +21,12 @@ class Rombel extends Model
     public function students(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    /** Wali kelas rombel ini (guru). */
+    public function homeroomTeacher(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'homeroom_teacher_id');
     }
 
     public function classrooms(): HasMany

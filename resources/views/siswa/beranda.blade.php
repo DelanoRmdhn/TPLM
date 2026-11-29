@@ -102,14 +102,22 @@
 
             {{-- Kelas yang diikuti: kartu berwarna mapel --}}
             <section class="order-4 space-y-3 pt-2">
-                <x-section-title>Kelas Saya</x-section-title>
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-h2 font-extrabold">Kelas Saya</h2>
+                    {{-- PB-28: gabung kelas pakai kode dari guru --}}
+                    <button type="button" data-sheet-open="sheet-gabung"
+                        class="-mr-2 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-caption font-bold text-brand hover:bg-brand-50">
+                        <x-icon name="plus-circle" variant="bold" class="size-5" />
+                        Gabung Kelas
+                    </button>
+                </div>
 
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
                     @forelse ($classrooms as $kelas)
                         <x-subject-card :classroom="$kelas" :href="route('kelas.show', $kelas)" />
                     @empty
                         <x-card class="col-span-2 sm:col-span-3 lg:col-span-2">
-                            <x-empty-state icon="books" title="Belum ada kelas">Tunggu gurumu memasukkan rombelmu ke kelas.</x-empty-state>
+                            <x-empty-state icon="books" title="Belum ada kelas">Tunggu gurumu memasukkan rombelmu ke kelas, atau tekan Gabung Kelas kalau gurumu memberi kode.</x-empty-state>
                         </x-card>
                     @endforelse
                 </div>
@@ -117,5 +125,19 @@
 
         </div>
     </div>
+
+    {{-- PB-28: isi kode kelas dari guru --}}
+    <x-bottom-sheet id="sheet-gabung" icon="key" title="Gabung kelas">
+        <p>Masukkan kode kelas 6 huruf dan angka dari gurumu.</p>
+        <form method="POST" action="{{ route('siswa.gabung') }}" class="mt-4 space-y-3 text-left">
+            @csrf
+            <label for="kode-kelas" class="sr-only">Kode kelas</label>
+            <input id="kode-kelas" name="code" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                placeholder="Contoh: AB3K9P" value="{{ old('code') }}"
+                class="h-14 w-full rounded-control border-2 border-border bg-surface px-4 text-center font-mono text-h1 font-extrabold tracking-[0.3em] uppercase outline-none placeholder:font-sans placeholder:text-body placeholder:font-semibold placeholder:tracking-normal placeholder:normal-case focus:border-brand focus:ring-4 focus:ring-brand-100">
+            <x-button icon="sign-in" size="lg" block>Gabung</x-button>
+            <x-button type="button" variant="ghost" block data-sheet-close>Batal</x-button>
+        </form>
+    </x-bottom-sheet>
 
 @endsection

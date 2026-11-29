@@ -177,6 +177,14 @@
         outline-offset: 2px;
     }
 
+    /*
+     * Kolom grid boleh lebih sempit dari isinya, supaya teks panjang tanpa spasi
+     * (mis. nama file lampiran) terpotong rapi, bukan melebarkan halaman di HP 360 px.
+     */
+    :where(.grid) > * {
+        min-width: 0;
+    }
+
     /* Bottom sheet memakai <dialog> bawaan browser */
     dialog::backdrop {
         background: rgb(30 35 64 / 0.45);

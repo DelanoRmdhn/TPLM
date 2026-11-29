@@ -24,7 +24,7 @@ class ClassroomController extends Controller
     {
         [$archived, $classrooms] = $request->user()->teachingClassrooms()
             ->with('subject')
-            ->withCount('students')
+            ->withCount('activeStudents as students_count')
             ->latest()
             ->get()
             ->partition->isArchived();
@@ -37,6 +37,8 @@ class ClassroomController extends Controller
             'ungradedCount' => $ungraded->count(),
             'ungradedPerClass' => $ungraded->countBy('classroom_id'),
             'oldestUngraded' => $ungraded->first(),
+            // Rombel yang diwalikan (kartu menuju halaman Wali Kelas)
+            'homeroomRombels' => $request->user()->homeroomRombels()->orderBy('name')->get(),
         ]);
     }
 
@@ -125,6 +127,26 @@ class ClassroomController extends Controller
         return redirect()->route('kelas.show', $classroom)->with('status', 'Kelas berhasil diubah.');
     }
 
+    /** PB-28: ganti kode gabung kelas (kode lama langsung tidak berlaku), atau nyalakan lagi kalau sedang mati. */
+    public function resetJoinCode(Classroom $classroom): RedirectResponse
+    {
+        Gate::authorize('manage', $classroom);
+
+        $classroom->update(['join_code' => Classroom::generateJoinCode()]);
+
+        return redirect()->route('kelas.show', $classroom)->with('status', "Kode kelas baru: {$classroom->join_code}");
+    }
+
+    /** PB-28: matikan kode, siswa tidak bisa lagi bergabung sendiri. */
+    public function disableJoinCode(Classroom $classroom): RedirectResponse
+    {
+        Gate::authorize('manage', $classroom);
+
+        $classroom->update(['join_code' => null]);
+
+        return redirect()->route('kelas.show', $classroom)->with('status', 'Kode kelas dimatikan.');
+    }
+
     /** Kelas selesai dipakai: disembunyikan dari beranda, isinya tetap bisa dilihat. */
     public function archive(Classroom $classroom): RedirectResponse
     {
@@ -157,6 +179,7 @@ class ClassroomController extends Controller
             // Lewat model supaya lampiran dan filenya ikut terhapus
             $classroom->materials()->get()->each->delete();
             $classroom->assignments()->get()->each->delete();
+            $classroom->announcements()->get()->each->delete();
             $classroom->delete();
         });
 

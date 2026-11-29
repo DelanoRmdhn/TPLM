@@ -29,6 +29,24 @@ if ('serviceWorker' in navigator) {
     });
 }
 
+// PB-29: pesan offline. Tampil saat HP tidak tersambung, atau saat halaman ini salinan yang disimpan
+// service worker (ditandai <body data-offline-copy>).
+const offlineBanner = document.querySelector('[data-offline-banner]');
+if (offlineBanner) {
+    const updateOfflineBanner = () => {
+        offlineBanner.hidden = navigator.onLine && !document.body.hasAttribute('data-offline-copy');
+    };
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('offline', updateOfflineBanner);
+    updateOfflineBanner();
+}
+
+// Halaman Login/Daftar (sudah keluar akun atau sesi habis): hapus simpanan offline akun sebelumnya,
+// karena HP siswa sering dipakai bergantian dengan orang tua atau saudara.
+if (document.body.hasAttribute('data-clear-offline') && 'caches' in window) {
+    ['sdn002-pages', 'sdn002-files'].forEach((name) => caches.delete(name).catch(() => {}));
+}
+
 // Tombol "Pasang Aplikasi di HP" ([data-install-app]).
 // Android/Chrome: memakai prompt pasang bawaan browser.
 // iPhone/browser lain: tampilkan cara memasang lewat menu browser ([data-install-help]).

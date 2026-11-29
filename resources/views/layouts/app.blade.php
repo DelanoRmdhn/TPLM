@@ -40,6 +40,15 @@
         Lompat ke isi halaman
     </a>
 
+    {{-- PB-29, NFR-03: muncul saat HP offline atau halaman ini salinan offline (resources/js/app.js) --}}
+    <div data-offline-banner hidden role="status"
+        @class(['relative z-40 bg-sunny pt-safe text-[#5c3d00]', 'lg:ml-72' => $withNav])>
+        <p class="mx-auto flex max-w-3xl items-center gap-2 px-safe py-2 text-caption font-bold lg:px-10">
+            <x-icon name="wifi-slash" variant="bold" class="size-5 shrink-0" />
+            Kamu sedang offline. Materi yang pernah dibuka masih bisa dilihat.
+        </p>
+    </div>
+
     @if ($withNav)
         <x-sidebar :unread="$unreadNotifications" />
     @endif

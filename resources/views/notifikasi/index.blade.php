@@ -20,6 +20,13 @@
             \App\Notifications\GradePublished::class => ['trophy', 'bg-sunny-50 text-warning'],
             \App\Notifications\SubmissionReceived::class => ['paper-plane-tilt', 'bg-mapel-teal-soft text-mapel-teal'],
             \App\Notifications\TeacherRegistered::class => ['user-plus', 'bg-mapel-purple-soft text-mapel-purple'],
+            \App\Notifications\StudentRegistered::class => ['user-plus', 'bg-mapel-purple-soft text-mapel-purple'],
+            \App\Notifications\AssignmentRescheduled::class => ['calendar-dots', 'bg-mapel-orange-soft text-mapel-orange'],
+            \App\Notifications\AssignmentDueSoon::class => ['alarm', 'bg-danger-50 text-danger'],
+            \App\Notifications\MaterialPublished::class => ['book-open', 'bg-mapel-teal-soft text-mapel-teal'],
+            \App\Notifications\ClassroomAssigned::class => ['chalkboard-teacher', 'bg-brand-100 text-brand'],
+            \App\Notifications\PrivateCommentPosted::class => ['chat-circle-dots', 'bg-brand-100 text-brand'],
+            \App\Notifications\AnnouncementPosted::class => ['megaphone', 'bg-mapel-orange-soft text-mapel-orange'],
         ];
     @endphp
 

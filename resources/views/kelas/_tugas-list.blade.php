@@ -11,6 +11,12 @@
                     @isset($statuses[$assignment->id])
                         <x-status-badge :status="$statuses[$assignment->id]" class="px-2.5! py-0.5! text-[12px]!" />
                     @endisset
+                    {{-- Hanya guru yang bisa melihat tugas terjadwal (PB-21) --}}
+                    @if ($assignment->isScheduled())
+                        <span class="inline-flex items-center gap-1 rounded-full bg-mapel-purple-soft px-2.5 py-0.5 text-[12px] font-extrabold text-mapel-purple">
+                            <x-icon name="clock-countdown" class="size-3.5" />Terjadwal {{ $assignment->publish_at->translatedFormat('j M, H.i') }}
+                        </span>
+                    @endif
                     <span @class(['inline-flex items-center gap-1 text-[12px] font-bold', 'text-danger' => $assignment->isPastDue(), 'text-text-muted' => ! $assignment->isPastDue()])>
                         <x-icon name="clock" class="size-3.5" />{{ $assignment->due_at?->format('H.i') }} WIB
                     </span>

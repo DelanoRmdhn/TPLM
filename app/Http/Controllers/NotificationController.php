@@ -24,7 +24,25 @@ class NotificationController extends Controller
         $notification = $request->user()->notifications()->findOrFail($id);
         $notification->markAsRead();
 
-        return redirect()->to($notification->data['url'] ?? route('notifikasi.index'));
+        return redirect()->to(self::localPath($notification->data['url'] ?? null) ?? route('notifikasi.index', absolute: false));
+    }
+
+    /**
+     * Ambil path + query saja, lalu arahkan di host yang sedang dipakai.
+     * Notifikasi lama menyimpan URL absolut (mis. http://localhost:8000/...); kalau aplikasi dibuka lewat
+     * host lain, pindah host = cookie sesi hilang = diminta login. Sekaligus mencegah redirect ke situs lain.
+     */
+    private static function localPath(?string $url): ?string
+    {
+        if (blank($url)) {
+            return null;
+        }
+
+        $path = '/'.ltrim((string) parse_url($url, PHP_URL_PATH), '/');
+        $query = parse_url($url, PHP_URL_QUERY);
+        $fragment = parse_url($url, PHP_URL_FRAGMENT); // mis. #komentar: langsung ke bagian halaman yang dimaksud
+
+        return $path.($query ? "?{$query}" : '').($fragment ? "#{$fragment}" : '');
     }
 
     public function readAll(Request $request): RedirectResponse

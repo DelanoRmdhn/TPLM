@@ -41,7 +41,7 @@
                             <th scope="col" class="sticky left-0 z-10 bg-background px-4 py-3 font-extrabold">Siswa</th>
                             @foreach ($recap->assignments as $assignment)
                                 <th scope="col" class="min-w-32 px-3 py-3 align-top font-extrabold">
-                                    <a href="{{ route('kelas.tugas.show', [$classroom, $assignment]) }}" class="text-brand hover:underline">{{ $assignment->title }}</a>
+                                    <a href="{{ route('kelas.tugas.show', [$classroom, $assignment]) }}" class="inline-flex min-h-11 items-center text-brand hover:underline">{{ $assignment->title }}</a>
                                     <span class="block font-semibold text-text-muted">maks {{ $assignment->max_score }}</span>
                                 </th>
                             @endforeach

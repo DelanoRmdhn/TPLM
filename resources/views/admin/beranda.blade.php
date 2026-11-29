@@ -21,15 +21,15 @@
         </div>
     </section>
 
-    @if ($pendingTeachers > 0)
-        <a href="{{ route('admin.akun.index', ['peran' => 'guru', 'status' => 'nonaktif']) }}"
+    @if ($pendingAccounts > 0)
+        <a href="{{ route('admin.akun.index', ['status' => 'menunggu']) }}"
             class="flex items-center gap-3 rounded-card bg-sunny-50 p-4 ring-2 ring-sunny/60 transition active:scale-[0.99]">
             <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-sunny text-[#7a4b00]">
                 <x-icon name="user-plus" variant="fill" class="size-7" />
             </span>
             <span class="min-w-0 flex-1">
-                <span class="block font-extrabold">{{ $pendingTeachers }} akun guru menunggu diaktifkan</span>
-                <span class="block text-caption text-[#8a5a00]">Periksa lalu aktifkan di Kelola Akun</span>
+                <span class="block font-extrabold">{{ $pendingAccounts }} pendaftaran menunggu disetujui</span>
+                <span class="block text-caption text-[#8a5a00]">Periksa lalu setujui di Kelola Akun</span>
             </span>
             <x-icon name="caret-right" variant="bold" class="size-5 text-[#8a5a00]" />
         </a>
@@ -41,6 +41,19 @@
         <x-stat :value="$activeClassrooms" label="Kelas berjalan" icon="books" tone="sunny" :href="route('admin.kelas.index')" />
         <x-stat :value="$archivedClassrooms" label="Kelas diarsipkan" icon="archive" tone="neutral" :href="route('admin.kelas.index', ['status' => 'arsip'])" />
     </section>
+
+    {{-- PB-27: aktivitas semua kelas berjalan; rincian per kelas di Daftar Kelas --}}
+    <a href="{{ route('admin.kelas.index') }}" class="block space-y-3 rounded-card bg-surface p-4 shadow-card transition active:scale-[0.99]">
+        <span class="flex items-center gap-2">
+            <x-icon name="chart-bar" class="size-6 text-brand" />
+            <span class="min-w-0 flex-1">
+                <span class="block font-extrabold">Aktivitas kelas</span>
+                <span class="block text-caption text-text-muted">Semua kelas berjalan. Ketuk untuk melihat per kelas.</span>
+            </span>
+            <x-icon name="caret-right" variant="bold" class="size-5 text-text-muted" />
+        </span>
+        <x-activity-meter :activity="$activity" />
+    </a>
 
     <x-card padding="p-4" class="flex items-center gap-3">
         <span @class(['flex size-12 shrink-0 items-center justify-center rounded-full', 'bg-success-50 text-success' => $registrationOpen, 'bg-background text-text-muted' => ! $registrationOpen])>

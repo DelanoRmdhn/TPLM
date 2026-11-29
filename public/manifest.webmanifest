@@ -1,4 +1,5 @@
 {
+    "id": "/",
     "name": "SDN 002 Karangmulya",
     "short_name": "SDN 002",
     "description": "Belajar online untuk siswa dan guru",
@@ -6,7 +7,6 @@
     "start_url": "/login",
     "scope": "/",
     "display": "standalone",
-    "orientation": "portrait",
     "background_color": "#ffffff",
     "theme_color": "#2563eb",
     "icons": [

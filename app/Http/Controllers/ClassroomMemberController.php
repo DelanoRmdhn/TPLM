@@ -25,7 +25,7 @@ class ClassroomMemberController extends Controller
 
         return view('kelas.anggota', [
             'classroom' => $classroom,
-            'students' => $classroom->students()->with('rombel')->orderBy('name')->get(),
+            'students' => $classroom->activeStudents()->with('rombel')->orderBy('name')->get(),
             'canManage' => Gate::allows('manage', $classroom),
             'rombels' => Rombel::withCount(['students' => fn ($q) => $q->where('is_active', true)])
                 ->orderBy('name')

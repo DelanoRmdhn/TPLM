@@ -12,13 +12,17 @@ use App\Models\Rombel;
 use App\Models\Subject;
 use App\Models\Submission;
 use App\Models\User;
+use App\Notifications\AnnouncementPosted;
 use App\Notifications\AssignmentPublished;
 use App\Notifications\GradePublished;
+use App\Notifications\PrivateCommentPosted;
+use App\Notifications\StudentRegistered;
 use App\Notifications\SubmissionReceived;
 use App\Notifications\TeacherRegistered;
 use Illuminate\Database\Seeder;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -87,7 +91,75 @@ class DemoSchoolSeeder extends Seeder
         $this->fill($archived, $siti, $this->matematikaTahunLalu());
         $archived->update(['archived_at' => now()->subMonths(5)]);
 
+        // Wali kelas: Ibu Siti (4A) & Bapak Agus (4B); satu siswa 4A baru saja mendaftar sendiri (langsung aktif)
+        $rombel4A->update(['homeroom_teacher_id' => $siti->id]);
+        $rombel4B->update(['homeroom_teacher_id' => $agus->id]);
+        $pendaftar = User::factory()->create([
+            'name' => 'Umar Said', 'username' => '0012345621', 'role' => Role::Siswa, 'rombel_id' => $rombel4A->id,
+        ]);
+        foreach (array_filter([$siti, User::where('role', Role::Admin)->first()]) as $recipient) {
+            $this->notifyAt($recipient, new StudentRegistered($pendaftar->load('rombel')), now()->subHours(3), read: false);
+        }
+
+        $this->privateComments($siti);
+        $this->forum($siti);
         $this->notifications($siti);
+
+        // PB-25: pengingat tenggat dekat, dikirim perintah yang sama dengan scheduler (tugas < 24 jam lagi)
+        Artisan::call('tugas:ingatkan');
+    }
+
+    /** Forum kelas (PB-19, PB-20): pengumuman Matematika 4A, satu dengan komentar, satu komentarnya dimatikan. */
+    private function forum(User $teacher): void
+    {
+        $classroom = Classroom::where('name', 'Matematika 4A')->firstOrFail();
+        $students = $classroom->students()->orderBy('name')->get();
+        $ani = $this->demoStudent;
+        $citra = $students->firstWhere('name', 'Citra Ayu') ?? $students->first();
+
+        $posts = [
+            ['Selamat pagi, anak-anak! Minggu ini kita mulai Bab 2: Bangun Datar. Besok bawa penggaris dan buku tulis kotak, ya.', 50, true, [
+                [$ani, 'Baik, Bu. Penggarisnya yang 30 cm boleh?', 48],
+                [$teacher, 'Boleh, Ani. Yang 15 cm juga bisa.', 47],
+                [$citra, 'Siap, Bu!', 45],
+            ]],
+            ['Pengingat: ulangan harian Bab 1 hari Jumat. Pelajari lagi pecahan senilai dan cara menyederhanakan pecahan.', 6, false, []],
+        ];
+
+        foreach ($posts as [$body, $hoursAgo, $commentsEnabled, $comments]) {
+            $announcement = $classroom->announcements()->create([
+                'author_id' => $teacher->id, 'body' => $body, 'comments_enabled' => $commentsEnabled,
+            ]);
+            $this->backdate($announcement, now()->subHours($hoursAgo));
+            $announcement->setRelation('classroom', $classroom);
+            $this->notifyAt($ani, new AnnouncementPosted($announcement), now()->subHours($hoursAgo), read: $hoursAgo > 24);
+
+            foreach ($comments as [$author, $text, $commentHoursAgo]) {
+                $comment = $announcement->comments()->create(['author_id' => $author->id, 'body' => $text]);
+                $this->backdate($comment, now()->subHours($commentHoursAgo));
+            }
+        }
+    }
+
+    /** Komentar pribadi (PB-23): satu sudah dibalas guru, satu masih menunggu balasan. */
+    private function privateComments(User $teacher): void
+    {
+        $ani = $this->demoStudent;
+        $threads = [
+            'Menyederhanakan Pecahan' => [[$ani, 'Bu, nomor 4 hasilnya 3/4 ya? Saya ragu.', 30], [$teacher, 'Betul, Ani. 12/16 dibagi 4 jadi 3/4. Tulis caranya juga ya.', 26]],
+            'Mengukur Keliling Benda di Rumah' => [[$ani, 'Bu, kalau bendanya bukan persegi boleh diukur juga?', 2]],
+        ];
+
+        foreach ($threads as $title => $messages) {
+            $assignment = Assignment::where('title', $title)->with('classroom')->first();
+            foreach ($messages as [$author, $body, $hoursAgo]) {
+                $comment = $assignment->comments()->create(['student_id' => $ani->id, 'author_id' => $author->id, 'body' => $body]);
+                $this->backdate($comment, now()->subHours($hoursAgo));
+                $comment->setRelation('assignment', $assignment)->setRelation('author', $author);
+                $recipient = $author->is($ani) ? $teacher : $ani;
+                $this->notifyAt($recipient, new PrivateCommentPosted($comment), now()->subHours($hoursAgo), read: $hoursAgo > 24);
+            }
+        }
     }
 
     /** @return array{0: User, 1: User, 2: User} */
@@ -100,7 +172,7 @@ class DemoSchoolSeeder extends Seeder
         $dewi = User::factory()->create(['name' => 'Ibu Dewi Lestari', 'username' => '199101202019032003', 'role' => Role::Guru]);
 
         // Guru yang mendaftar sendiri dan menunggu diaktifkan admin
-        $joko = User::factory()->create(['name' => 'Bapak Joko Santoso', 'username' => 'jokosantoso', 'role' => Role::Guru, 'is_active' => false]);
+        $joko = User::factory()->create(['name' => 'Bapak Joko Santoso', 'username' => 'jokosantoso', 'role' => Role::Guru, 'is_active' => false, 'awaiting_approval' => true]);
         $admin = User::where('role', Role::Admin)->first();
         if ($admin) {
             $this->notifyAt($admin, new TeacherRegistered($joko), now()->subHours(5), read: false);
@@ -143,6 +215,8 @@ class DemoSchoolSeeder extends Seeder
             'subject_id' => Subject::where('name', $subject)->value('id'),
             'rombel_id' => $rombel->id,
             'academic_year' => $year,
+            // Seeder berjalan tanpa model event, jadi kode gabung kelas (PB-28) dibuat di sini
+            'join_code' => Classroom::generateJoinCode(),
         ]);
         $classroom->addRombel($rombel);
 
@@ -175,15 +249,22 @@ class DemoSchoolSeeder extends Seeder
             foreach ($topicPlan['assignments'] as $plan) {
                 $hour = $plan['hour'] ?? null;
                 $due = now()->addDays($plan['due'])->setTime($hour ?? 23, $hour === null ? 59 : 0);
+                // publish: tugas terjadwal (PB-21), terbit sekian hari lagi jam 07.00 dan belum terlihat siswa
+                $publishAt = isset($plan['publish']) ? now()->addDays($plan['publish'])->setTime(7, 0) : null;
                 $assignment = $classroom->assignments()->create([
                     'topic_id' => $topic->id,
                     'author_id' => $teacher->id,
                     'title' => $plan['title'],
                     'instructions' => $plan['instructions'],
+                    'publish_at' => $publishAt,
                     'due_at' => $due,
                     'max_score' => $plan['max'] ?? 100,
                 ]);
-                $this->backdate($assignment, $due->copy()->subDays(7)->setTime(7, 30));
+                $this->backdate($assignment, $publishAt ? now()->subHours(5) : $due->copy()->subDays(7)->setTime(7, 30));
+
+                if ($publishAt) {
+                    continue;
+                }
 
                 if (isset($plan['file'])) {
                     $this->attachFile($assignment, $plan['file'], $plan['title'].' (soal)', $plan['lines'] ?? []);
@@ -298,6 +379,7 @@ class DemoSchoolSeeder extends Seeder
 
         // Tugas baru seminggu terakhir
         $recent = Assignment::query()
+            ->published()
             ->whereIn('classroom_id', $student->classrooms()->notArchived()->select('classrooms.id'))
             ->where('created_at', '>=', now()->subDays(7))
             ->with('classroom')
@@ -494,6 +576,7 @@ class DemoSchoolSeeder extends Seeder
             ], 'assignments' => [
                 ['title' => 'Mengukur Keliling Benda di Rumah', 'due' => 1, 'instructions' => 'Ukur keliling 3 benda berbentuk persegi di rumahmu (misalnya ubin, buku, bingkai). Tulis hasilnya dan foto bendanya.'],
                 ['title' => 'Kuis Luas Persegi', 'due' => 6, 'instructions' => 'Jawab 5 soal cerita tentang luas persegi di buku halaman 30.'],
+                ['title' => 'Luas Persegi Panjang', 'due' => 9, 'publish' => 2, 'instructions' => 'Hitung luas 5 benda berbentuk persegi panjang di rumahmu. Tulis panjang, lebar, dan luasnya.'],
             ]],
         ];
     }

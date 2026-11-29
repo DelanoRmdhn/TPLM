@@ -21,9 +21,10 @@ class AssignmentPublished extends Notification
     {
         $classroom = $this->assignment->classroom;
 
+        // Spek S3: "Tugas baru: [judul] ([mapel])"
         return [
-            'message' => "Tugas baru di {$classroom->name}: {$this->assignment->title}",
-            'url' => route('kelas.tugas.show', [$classroom, $this->assignment]),
+            'message' => "Tugas baru: {$this->assignment->title} ({$classroom->subject->name})",
+            'url' => route('kelas.tugas.show', [$classroom, $this->assignment], absolute: false),
         ];
     }
 }

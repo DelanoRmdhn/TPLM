@@ -34,6 +34,7 @@ class GradeController extends Controller
             'grade' => $grade,
             'status' => AssignmentStatus::for($assignment, $submission, $grade),
             'canManage' => Gate::allows('manage', $classroom),
+            'comments' => $assignment->comments()->where('student_id', $student->id)->with('author')->get(),
         ]);
     }
 
@@ -64,7 +65,7 @@ class GradeController extends Controller
         $next = $assignment->submissions()
             ->whereNotNull('submitted_at')
             ->whereNotIn('student_id', $assignment->grades()->select('student_id'))
-            ->whereIn('student_id', $classroom->students()->select('users.id'))
+            ->whereIn('student_id', $classroom->activeStudents()->select('users.id'))
             ->orderBy('submitted_at')
             ->value('student_id');
 

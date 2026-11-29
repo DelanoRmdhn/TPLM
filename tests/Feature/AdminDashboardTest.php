@@ -28,13 +28,14 @@ class AdminDashboardTest extends TestCase
         User::factory()->count(3)->create(['role' => Role::Siswa]);
         User::factory()->create(['role' => Role::Siswa, 'is_active' => false]);
         $guru = User::factory()->create(['role' => Role::Guru]);
-        User::factory()->count(2)->create(['role' => Role::Guru, 'is_active' => false]);
+        User::factory()->count(2)->create(['role' => Role::Guru, 'is_active' => false, 'awaiting_approval' => true]);
+        User::factory()->create(['role' => Role::Guru, 'is_active' => false]); // dinonaktifkan admin, bukan pendaftar
         Classroom::factory()->count(2)->create(['teacher_id' => $guru->id]);
         Classroom::factory()->create(['teacher_id' => $guru->id, 'archived_at' => now()]);
 
         $this->actingAs($this->admin)->get('/admin/beranda')
             ->assertOk()
-            ->assertSee('2 akun guru menunggu diaktifkan')
+            ->assertSee('2 pendaftaran menunggu disetujui')
             ->assertSeeInOrder(['3', 'Siswa aktif', '1', 'Guru aktif', '2', 'Kelas berjalan', '1', 'Kelas diarsipkan'])
             ->assertSee('Status: Ditutup')
             ->assertSee(route('admin.kelas.index'), false);
@@ -44,7 +45,7 @@ class AdminDashboardTest extends TestCase
     {
         $this->actingAs($this->admin)->get('/admin/beranda')
             ->assertOk()
-            ->assertDontSee('menunggu diaktifkan');
+            ->assertDontSee('menunggu disetujui');
     }
 
     // ---------- Daftar kelas & pindah guru ----------
@@ -140,5 +141,19 @@ class AdminDashboardTest extends TestCase
 
         $this->assertFileExists(public_path('sw.js'));
         $this->assertFileExists(public_path('offline.html'));
+    }
+
+    /**
+     * PB-29: halaman berisi pesan offline (disembunyikan, dimunculkan JavaScript), dan halaman Login
+     * menandai supaya simpanan offline akun sebelumnya dihapus. Perilaku service worker diuji manual.
+     */
+    public function test_pesan_offline_dan_penghapusan_simpanan_saat_keluar(): void
+    {
+        $this->actingAs($this->admin)->get('/admin/beranda')
+            ->assertSee('data-offline-banner', false)
+            ->assertSee('Kamu sedang offline. Materi yang pernah dibuka masih bisa dilihat.');
+
+        auth()->logout();
+        $this->get('/login')->assertSee('<body data-clear-offline', false);
     }
 }

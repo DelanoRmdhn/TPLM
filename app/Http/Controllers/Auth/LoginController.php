@@ -61,10 +61,13 @@ class LoginController extends Controller
 
         // PB-03: akun nonaktif tidak bisa login.
         if (! $request->user()->is_active) {
+            $pending = $request->user()->awaiting_approval;
             $this->logout($request);
 
             throw ValidationException::withMessages([
-                'username' => 'Akun kamu tidak aktif. Hubungi admin sekolah.',
+                'username' => $pending
+                    ? 'Akun kamu menunggu persetujuan admin sekolah.'
+                    : 'Akun kamu tidak aktif. Hubungi admin sekolah.',
             ]);
         }
 

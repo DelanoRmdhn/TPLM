@@ -24,7 +24,7 @@ class SubmissionReceived extends Notification
 
         return [
             'message' => "{$this->submission->student->name} menyerahkan {$assignment->title}{$late}",
-            'url' => route('kelas.tugas.nilai.edit', [$assignment->classroom_id, $assignment, $this->submission->student]),
+            'url' => route('kelas.tugas.nilai.edit', [$assignment->classroom_id, $assignment, $this->submission->student], absolute: false),
         ];
     }
 }

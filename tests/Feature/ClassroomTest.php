@@ -165,10 +165,12 @@ class ClassroomTest extends TestCase
             ->post("/kelas/{$kelas->id}/anggota/rombel", ['rombel' => $rombelB->id])
             ->assertSessionHas('status', 'Semua siswa rombel 4B sudah ada di kelas ini.');
 
-        $this->assertSame(2, $kelas->students()->count());
+        // 1 siswa 4A (otomatis masuk karena rombel kelas ini) + 2 siswa 4B
+        $this->assertSame(3, $kelas->students()->count());
 
-        // Siswa 4A yang baru diimpor ikut masuk saat rombel 4A ditambah lagi
-        $this->actingAs($this->guru)->post("/kelas/{$kelas->id}/anggota/rombel", ['rombel' => $this->rombel->id]);
+        // Menambah rombel 4A lagi tidak membuat dobel
+        $this->actingAs($this->guru)->post("/kelas/{$kelas->id}/anggota/rombel", ['rombel' => $this->rombel->id])
+            ->assertSessionHas('status', 'Semua siswa rombel 4A sudah ada di kelas ini.');
         $this->assertSame(3, $kelas->students()->count());
     }
 
@@ -354,7 +356,7 @@ class ClassroomTest extends TestCase
     public function test_keluarkan_siswa_yang_bukan_anggota_kelas_ini_tidak_ditemukan(): void
     {
         $kelas = $this->kelas();
-        $lain = $this->siswa();
+        $lain = $this->siswa(Rombel::findOrCreateByName('4B'));
 
         $this->actingAs($this->guru)->delete("/kelas/{$kelas->id}/anggota/{$lain->id}")->assertNotFound();
     }

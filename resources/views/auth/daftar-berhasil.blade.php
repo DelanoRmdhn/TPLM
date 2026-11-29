@@ -1,4 +1,4 @@
-{{-- M01e Daftar berhasil. Siswa langsung aktif, guru menunggu persetujuan admin. --}}
+{{-- M01e Daftar berhasil. Akun siswa langsung aktif; akun guru menunggu diaktifkan admin (FR-29, PB-30). --}}
 @extends('layouts.guest')
 
 @php($pending = $account['pending'] ?? false)
@@ -19,7 +19,11 @@
 
         <p class="mt-4">
             Halo, <strong>{{ $account['name'] }}</strong>.
-            {{ $pending ? 'Akun kamu menunggu persetujuan admin sekolah.' : 'Akun kamu sudah aktif.' }}
+            @if ($pending)
+                Akun kamu menunggu persetujuan admin sekolah.
+            @else
+                Akun kamu sudah aktif.
+            @endif
         </p>
 
         <div class="mt-4 rounded-control bg-background p-4">

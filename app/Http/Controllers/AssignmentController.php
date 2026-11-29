@@ -17,6 +17,8 @@ class AssignmentController extends Controller
     public function show(Request $request, Classroom $classroom, Assignment $assignment): View
     {
         Gate::authorize('view', $classroom);
+        // PB-21: tugas terjadwal belum ada bagi siswa, termasuk lewat URL langsung
+        abort_if($assignment->isScheduled() && ! Gate::allows('own', $classroom), 404);
 
         $assignment->load(['attachments', 'topic']);
 
@@ -30,8 +32,13 @@ class AssignmentController extends Controller
     {
         $submissions = $assignment->submissions()->whereNotNull('submitted_at')->get()->keyBy('student_id');
         $grades = $assignment->grades()->get()->keyBy('student_id');
+        // PB-23: percakapan yang komentar terakhirnya dari siswa = belum dibalas guru
+        $unanswered = $assignment->comments()->get(['student_id', 'author_id'])
+            ->groupBy('student_id')
+            ->filter(fn ($thread) => $thread->last()->isFromStudent())
+            ->keys();
 
-        $rows = $classroom->students()->orderBy('name')->get()->map(function ($student) use ($assignment, $submissions, $grades) {
+        $rows = $classroom->activeStudents()->orderBy('name')->get()->map(function ($student) use ($assignment, $submissions, $grades, $unanswered) {
             $submission = $submissions->get($student->id);
             $submission?->setRelation('assignment', $assignment);
             $grade = $grades->get($student->id);
@@ -41,6 +48,7 @@ class AssignmentController extends Controller
                 'submission' => $submission,
                 'grade' => $grade,
                 'status' => AssignmentStatus::for($assignment, $submission, $grade),
+                'newComment' => $unanswered->contains($student->id),
             ];
         });
 
@@ -52,7 +60,7 @@ class AssignmentController extends Controller
             'sudah' => $sudah->values(),
             'belum' => $belum->values(),
             'canManage' => Gate::allows('manage', $classroom),
-            'canDelete' => Gate::allows('manage', $classroom) && $submissions->isEmpty() && ! $assignment->hasSubmissions(),
+            'canDelete' => Gate::allows('manage', $classroom) && ! $assignment->hasStudentWork(),
         ]);
     }
 
@@ -69,6 +77,7 @@ class AssignmentController extends Controller
             'assignment' => $assignment,
             'submission' => $submission,
             'grade' => $grade,
+            'comments' => $assignment->comments()->where('student_id', $student->id)->with('author')->get(),
             'status' => AssignmentStatus::for($assignment, $submission, $grade),
         ]);
     }

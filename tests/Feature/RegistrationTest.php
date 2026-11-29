@@ -40,7 +40,8 @@ class RegistrationTest extends TestCase
         $this->get('/login')->assertSee('Pendaftaran akun sedang ditutup.');
     }
 
-    public function test_siswa_daftar_dan_akun_langsung_aktif(): void
+    /** FR-29, PB-30, CR-11: akun siswa dari pendaftaran mandiri langsung aktif. */
+    public function test_siswa_daftar_langsung_aktif_dan_bisa_masuk(): void
     {
         $this->open();
         $rombel = Rombel::findOrCreateByName('4A');
@@ -56,12 +57,16 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'rahasia123',
         ])->assertRedirect('/daftar/berhasil');
 
-        $this->get('/daftar/berhasil')->assertOk()->assertSee('0012345601');
+        $this->get('/daftar/berhasil')->assertOk()
+            ->assertSee('0012345601')
+            ->assertSee('Akun kamu sudah aktif.')
+            ->assertSee('Masuk Sekarang');
 
         $ani = User::where('username', '0012345601')->first();
         $this->assertSame(Role::Siswa, $ani->role);
         $this->assertSame($rombel->id, $ani->rombel_id);
         $this->assertTrue($ani->is_active);
+        $this->assertFalse($ani->awaiting_approval);
         $this->assertFalse($ani->must_change_password);
 
         $this->post('/login', ['username' => '0012345601', 'password' => 'rahasia123'])
@@ -106,7 +111,7 @@ class RegistrationTest extends TestCase
 
         // Belum bisa login sebelum diaktifkan admin
         $this->post('/login', ['username' => 'pakjoko', 'password' => 'rahasia123'])
-            ->assertSessionHasErrors(['username' => 'Akun kamu tidak aktif. Hubungi admin sekolah.']);
+            ->assertSessionHasErrors(['username' => 'Akun kamu menunggu persetujuan admin sekolah.']);
         $this->assertGuest();
 
         // Admin mengaktifkan di Kelola akun, lalu bisa login

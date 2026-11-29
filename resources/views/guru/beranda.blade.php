@@ -41,6 +41,20 @@
         </div>
     </section>
 
+    {{-- Wali kelas: reset kata sandi siswa --}}
+    @if ($homeroomRombels->isNotEmpty())
+        <a href="{{ route('guru.wali') }}" class="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card transition active:scale-[0.99]">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-mapel-purple-solid text-white">
+                <x-icon name="users-three" variant="fill" class="size-7" />
+            </span>
+            <span class="min-w-0 flex-1">
+                <span class="block font-extrabold">Wali kelas {{ $homeroomRombels->pluck('name')->join(', ') }}</span>
+                <span class="block text-caption text-text-muted">Lihat siswa rombelmu dan reset kata sandi yang lupa</span>
+            </span>
+            <x-icon name="caret-right" variant="bold" class="size-5 text-text-muted" />
+        </a>
+    @endif
+
     {{-- Kelas yang diajar --}}
     <section class="space-y-3 pt-2">
         <x-section-title icon="chalkboard-teacher">Kelas Saya</x-section-title>

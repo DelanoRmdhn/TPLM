@@ -25,6 +25,7 @@ class SubmissionController extends Controller
     public function store(Request $request, Classroom $classroom, Assignment $assignment): RedirectResponse
     {
         Gate::authorize('view', $classroom);
+        abort_if($assignment->isScheduled(), 404);
         $this->ensureNotArchived($classroom);
         $student = $request->user();
 

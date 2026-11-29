@@ -14,6 +14,7 @@ use Illuminate\Support\Collection;
  * Semua tugas dari kelas yang diikuti siswa, beserta status masing-masing.
  * Dipakai beranda siswa, Tugas Saya (FR-26, PB-17), dan Nilai Saya (FR-25, PB-16).
  * Tugas dari kelas yang diarsipkan hanya ikut kalau diminta (Nilai Saya).
+ * Tugas terjadwal yang belum terbit tidak ikut (PB-21).
  */
 class StudentTasks
 {
@@ -27,6 +28,7 @@ class StudentTasks
             ->pluck('classrooms.id');
 
         return Assignment::query()
+            ->published()
             ->whereIn('classroom_id', $classroomIds)
             ->with([
                 'classroom.subject',

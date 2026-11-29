@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\RegistrationSetting;
 use App\Models\Rombel;
 use App\Models\User;
+use App\Notifications\StudentRegistered;
 use App\Notifications\TeacherRegistered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,29 +66,36 @@ class RegisterController extends Controller
             'password.confirmed' => 'Ulangi kata sandi tidak sama.',
         ]);
 
-        // Siswa langsung aktif (PB-30). Guru menunggu diaktifkan admin di Kelola akun,
-        // supaya siswa tidak bisa iseng mendaftar sebagai guru.
+        // FR-29, PB-30, CR-11: akun siswa langsung aktif; akun guru menunggu diaktifkan admin,
+        // supaya tidak ada yang mendaftar sebagai guru lalu melihat data siswa (NFR-10).
         $user = User::create([
             'name' => $data['name'],
             'username' => $data['username'],
             'role' => $data['role'],
             'rombel_id' => $isSiswa ? $data['rombel_id'] : null,
             'is_active' => $isSiswa,
+            'awaiting_approval' => ! $isSiswa,
             'must_change_password' => false,
             'password' => $data['password'],
         ]);
 
-        if (! $user->is_active) {
+        // Siswa: admin & wali kelas rombelnya diberi tahu, supaya pendaftaran yang salah/iseng cepat ketahuan
+        $admins = User::where('role', Role::Admin)->where('is_active', true)->get();
+        if ($isSiswa) {
+            $homeroomTeacher = $user->rombel?->homeroomTeacher;
             Notification::send(
-                User::where('role', Role::Admin)->where('is_active', true)->get(),
-                new TeacherRegistered($user),
+                $admins->when($homeroomTeacher?->is_active, fn ($recipients) => $recipients->push($homeroomTeacher)),
+                new StudentRegistered($user),
             );
+        } else {
+            Notification::send($admins, new TeacherRegistered($user));
         }
 
         return redirect()->route('register.success')->with('registered', [
             'name' => $user->name,
             'username' => $user->username,
             'pending' => ! $user->is_active,
+            'student' => $isSiswa,
         ]);
     }
 

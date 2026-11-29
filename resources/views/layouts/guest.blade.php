@@ -16,11 +16,14 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="relative min-h-dvh overflow-x-hidden bg-background font-sans text-body text-text antialiased">
+{{-- data-clear-offline: simpanan offline akun sebelumnya dihapus di halaman ini (resources/js/app.js) --}}
+<body data-clear-offline class="relative min-h-dvh overflow-x-hidden bg-background font-sans text-body text-text antialiased">
 
-    {{-- Hiasan latar --}}
-    <span class="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-brand-100 lg:hidden" aria-hidden="true"></span>
-    <span class="pointer-events-none absolute top-40 -right-16 size-40 rounded-full bg-sunny-50" aria-hidden="true"></span>
+    {{-- Hiasan latar; dibungkus overflow-hidden supaya halaman tidak bisa digeser ke samping (Safari iOS mengabaikan overflow-x di body) --}}
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <span class="absolute -top-24 -left-24 size-72 rounded-full bg-brand-100 lg:hidden"></span>
+        <span class="absolute top-40 -right-16 size-40 rounded-full bg-sunny-50"></span>
+    </div>
 
     <div class="lg:grid lg:min-h-dvh lg:grid-cols-2">
 
